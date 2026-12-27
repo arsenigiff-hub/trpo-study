@@ -24,7 +24,7 @@ const lessons=[
 function page(tab,html){closeNav();view.innerHTML=html;document.querySelectorAll('nav button:not(.mobilemenu):not(:first-child)').forEach((b,i)=>b.classList.toggle('current',i===tab));window.scrollTo(0,0)}
 function mark(i){return '<button onclick="toggle('+i+',this)">'+(weak.has(i)?'Убрать из повторения':'Повторить позже')+'</button>'}
 function toggle(i,b){weak.has(i)?weak.delete(i):weak.add(i);progressStore.setItem('trpoStudy',JSON.stringify([...weak]));b.outerHTML=mark(i)}
-function card(i){return '<details><summary>'+esc(rows[i][0])+'</summary><div class="oral"><small>'+(i<65?'Как ответить на экзамене':'Как выполнить задание')+'</small>'+rows[i][1].split('\n\n').map(t=>t.length<66&&i<65?'<h3>'+esc(t)+'</h3>':'<p>'+esc(t)+'</p>').join('')+'</div>'+mark(i)+'</details>'}
+function card(i){return '<details class="studyAnswer" ontoggle="sketchOpen(this,'+i+')"><summary>'+esc(rows[i][0])+'</summary><div class="oral"><div class="spoken"><small>'+(i<65?'Как ответить на экзамене':'Как выполнить задание')+'</small>'+rows[i][1].split('\n\n').map(t=>t.length<66&&i<65?'<h3>'+esc(t)+'</h3>':'<p>'+esc(t)+'</p>').join('')+'</div></div>'+mark(i)+'</details>'}
 function lesson(n=step){step=n;progressStore.setItem('stepStudy',n);let [i,title,plain,ex,ask,x,y]=lessons[n];page(0,`<div class="row spread"><select aria-label="Выбрать урок" onchange="lesson(+this.value)">${lessons.map((l,k)=>'<option '+(k===n?'selected':'')+' value="'+k+'">'+(done.has(k)?'✓ ':'')+(k+1)+'. '+l[1]+'</option>').join('')}</select><small id="score">Пройдено ${done.size} из 11</small></div><progress max="11" value="${done.size}"></progress><article><div class="tag">УРОК ${n+1} ИЗ 11　·　2 МИНУТЫ</div><h1>${title}</h1><p>${plain}</p><div class="example"><b>Представь ситуацию</b><br>${ex}</div>${n===9?draw(7):n===10?draw(5):''}<h3>${ask}</h3><button class="choice" onclick="check(0)">А　${x}</button><button class="choice" onclick="check(1)">Б　${y}</button><div id="fb" aria-live="polite"></div></article><aside><b>Как это спросят на экзамене</b><p class="muted">Нажми на вопрос, чтобы увидеть пример ответа.</p>${card(i)}</aside><div class="row spread">${n?'<button onclick="lesson(step-1)">← Назад</button>':'<small>Выбери один из двух ответов выше</small>'}<button onclick="${n===10?'diagram(0)':'lesson(step+1)'}">Пропустить →</button></div>`)}
 function check(k){let l=lessons[step],ok=k===l[7];document.querySelectorAll('.choice')[k].classList.add(ok?'right':'wrong');if(ok){done.add(step);progressStore.setItem('passedStudy',JSON.stringify([...done]));document.querySelector('progress').value=done.size;document.querySelector('#score').textContent='Пройдено '+done.size+' из 11';document.querySelectorAll('.choice').forEach(b=>b.disabled=true)}document.querySelector('#fb').innerHTML='<div class="feedback '+(ok?'':'bad')+'"><b>'+(ok?'Верно! ':'Попробуй ещё раз. ')+'</b>'+l[8]+'</div>'+(ok?'<button class="primary" onclick="'+(step===10?'diagram(0)':'lesson(step+1)')+'">'+(step===10?'К рисункам':'Следующий урок')+' →</button>':'')}
 const types=['Sequence','Activity','BPMN','Use Case','State','DFD','Class','IDEF0'],meaning=['Кто кому отправляет сообщения? Читай сверху вниз.','Какие действия выполняются и где есть выбор?','Кто выполняет работу в процессе? Здесь показан один участник — аптека.','Что может сделать пользователь в системе?','Как меняется состояние одного заказа?','Какие данные и куда передаются?','Из каких классов состоит система и как они связаны?','Что входит в работу, что получается и чем пользуются?']
@@ -269,7 +269,111 @@ window.addEventListener('resize',()=>{if($('board')&&document.activeElement!==$(
 function phoneFlow(row){let [name,ins,outs,control,mech]=row;let parts=(items,cls)=>items.map(([a,v])=>'<div class="part '+cls+'"><strong>'+esc(a)+'</strong>'+[v].flat().map(x=>esc(x)).join('<br>')+'</div>').join('')
 return '<div class="mobileflows">'+(control?'<p>Управление • '+esc(control)+'</p>':'')+parts(ins,'')+'<div class="direction">↓ Входящие потоки</div><div class="focusnode">'+esc(name)+'</div><div class="direction">↓ Исходящие потоки</div>'+parts(outs,'out')+(mech?'<p>Механизм • '+esc(mech)+'</p>':'')+'<button onclick="this.parentElement.nextElementSibling.classList.toggle(\'shown\')">Показать или скрыть чертёж</button></div>'}
 </script>
-<script>if(location.hash==="#gallery")gallery();else if(location.hash==="#learn")lesson();else welcome()
+<style>
+body:has(.studyAnswer) main{max-width:1250px}.studyAnswer{container-type:inline-size}.studyAnswer .oral{max-width:none;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:28px;align-items:start}.oral .spoken{min-width:0}.sketch{margin:0;align-self:start;position:sticky;top:14px;padding:14px;background:#f5f8ff;border:1px solid #dfe7f8;border-radius:17px;overflow:hidden}.sketch button{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:zoom-in}.sketch button:hover{background:#edf3ff}.sketch header{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:650;gap:8px;color:#213b72;background:transparent}.sketch header span{font-size:21px;color:#4058d5}.sketch svg,#magnify svg{width:100%;height:auto;max-width:none;background:transparent;margin:8px auto;display:block}.sketch figcaption,#magnify figcaption{color:#405477;font-size:15px;line-height:1.45}#magnify{width:min(94vw,800px);max-width:96vw;padding:16px;border:none;border-radius:18px;color:#192542;max-height:92dvh}#magnify::backdrop{background:#101b39ad}#magnify .dialogtop{display:flex;align-items:center;justify-content:space-between;background:white;position:sticky;top:-16px;z-index:2;padding:6px 0;gap:6px}#magnify .widepic{overflow:auto}#magnify .widepic svg{min-width:0;max-height:70vh}#magnify .dialogtop button{font-size:15px;padding:8px}#magnify h3{margin:0}#magnify .larger svg{width:200%;max-height:none}#magnify h3{margin-right:auto;font-size:17px}body:has(#magnify[open]){overflow:hidden}
+@container(max-width:760px){.studyAnswer .oral{display:block}.sketch{position:static;margin:16px auto;max-width:470px;padding:10px}.sketch figcaption{font-size:14px}}
+</style>
+<dialog id="magnify" aria-label="Увеличенная схема"><div class="dialogtop"><h3></h3><button onclick="let pic=this.closest('dialog').querySelector('.widepic');this.textContent=pic.classList.toggle('larger')?'1×':'2×'">2×</button><button onclick="this.closest('dialog').close()">Закрыть ×</button></div><div class="widepic"></div><figcaption></figcaption></dialog>
+<script>
+const visuals=[
+'branch;Виды ПО;Программы;Системные|ОС;Прикладные|Редактор;Инструменты|Компилятор;Операционная система управляет компьютером, редактор решает задачу, компилятор создаёт программу.',
+'branch;Как устроен магазин;Интернет-магазин;Склад|Резерв;Касса|Оплата;Доставка|Выдача;Три подсистемы вместе выполняют один заказ. Внизу показана задача каждой из них.',
+'flow;Основные процессы;Приобретение;Поставка;Разработка;Эксплуатация;Сопровождение;Это пять групп работ по назначению. Они могут пересекаться во времени.',
+'water;Этапы разработки;Требования;Проектирование;Реализация;Тестирование;Эксплуатация;Сопровождение;На примере расписания пройди путь от запроса студента до поддержки приложения.',
+'branch;Время жизни программы;Использование программы;Короткое|Разовый расчёт;Длительное|Банк;Длительность использования и длительность разработки — разные вещи.',
+'compare;Три модели;Смотри на направление движения и на то, где можно вернуться к предыдущей работе.',
+'water;Каскадная модель;Требования;Проектирование;Реализация;Тестирование;Ввод в эксплуатацию;Сопровождение;Рисуй ступени сверху вниз. Результат каждого этапа нужен для начала следующего.',
+'spiral;Спиральная модель;Начни в центре и двигайся по часовой стрелке. Каждый виток начинается с новой цели и включает оценку рисков.',
+'fix;Code & Fix;Если проверка выявила ошибку, возвращаемся к исправлению. После правки проверяем снова.',
+'branch;ISO/IEC 12207:1995;17 процессов ЖЦ;Основные|5;Вспомогательные|8;Организационные|4;В редакции 1995 года процессы делятся на три группы.',
+'flow;Связь процессов;Организация даёт сервер;Разработка меняет код;Проверка выявляет дефект;Разработчик исправляет код;Одна задача требует инфраструктуры, разработки и контроля качества.',
+'loop;Быстрая разработка RAD;Требования;Прототип;Показ пользователю;Доработка;После замечаний возвращаемся к требованиям. Согласованную версию внедряем.',
+'branch;Два вида требований;Поиск расписания;Что делает?|Ищет группу;Как быстро?|До 2 секунд;Функция описывает действие, ограничение задаёт измеримое качество.',
+'flow;Как уточняют требование;«Удобный поиск»;Макет экрана;Поиск по номеру заказа;Проверяемый сценарий;Неясное пожелание превращается в условие, которое можно проверить.',
+'flow;Как составляют ТЗ;Изучить работу заказчика;Собрать требования;Устранить противоречия;Согласовать ТЗ;Проверить при приёмке;На приёмке сравнивают программу с тем, о чём договорились.',
+'up;Восходящее проектирование;Кассовая система;Цена;Скидка;Сумма;Читай снизу вверх. Из простых функций собираем модуль расчёта чека, затем всю систему.',
+'branch;Функциональная декомпозиция;Оформить заказ;Проверить|остаток;Рассчитать|стоимость;Принять|оплату;Раздели большую задачу на действия. Каждое из них можно раскрыть ещё подробнее.',
+'flow;Как улучшают процесс;AS-IS • ввод адреса дважды;Найти лишнее действие;TO-BE • подставлять адрес;Сравнить время и ошибки;Сначала фиксируем нынешнюю работу, потом оцениваем результат изменения.',
+'branch;IDEF0 • декомпозиция;A−0 · Вымыть автомобиль;A1|Принять;A2|Вымыть;A3|Выдать;На A−0 одна функция. На A0 показаны три её части. Это схема уровней, а не потоков.',
+'idef;IDEF0 • четыре стороны;Слева то, что меняется. Справа результат. Сверху правила, снизу исполнители.',
+'objects;Два вида иерархии;Спроси «это часть чего?» или «это разновидность чего?».',
+'flow;От предметной области к коду;Анализ • читатель берёт книгу;Проект • класс «Выдача»;Код • метод выдатьКнигу();На каждом этапе один сценарий становится конкретнее.',
+'branch;Полиморфизм;Вызов «Оплатить»;Картой|Терминал;Наличными|Касса;Один вызов запускает разную реализацию в зависимости от объекта.',
+'branch;Класс и экземпляры;Класс «Заказ»;Заказ № 7|120 рублей;Заказ № 8|50 рублей;У объектов один набор полей, но разные значения и идентификаторы.',
+'loop;Диалог с интерфейсом;Пользователь выбирает группу;Нажимает «Найти»;Система проверяет ввод;Показывает результат;Получив ответ, человек может уточнить свой запрос.',
+'flow;Уровни тестирования;Модуль • функция скидки;Интеграция • корзина и касса;Система • вся покупка;Приёмка • задача заказчика;Сверху вниз увеличивается охват проверки.',
+'branch;Agile и способы работы;Ценности Agile;Scrum|Спринты;XP|Практики кода;Agile задаёт принципы. Scrum и XP показывают, как применять их в работе.',
+'compare2;Каскад и Agile;В Agile пользователь получает работающие части продукта и может повлиять на следующий цикл.',
+'loop;XP • короткий цикл;Обсудить задачу;Согласовать пример;Написать код;Проверить с заказчиком;Вся команда сверяется с одним ожидаемым результатом.',
+'loop;Разработка через тесты;Написать тест;Увидеть ошибку;Написать минимум кода;Улучшить код;Перед улучшением кода тест уже должен проходить. После правок его запускают снова.',
+'branch;Рефакторинг;Один расчёт скидки;Корзина;Чек;Один общий метод используют в двух местах. Результат расчёта не изменился.',
+'branch;Принципы Agile;12 принципов;Ценность|для клиента;Люди|и общение;Качество|и улучшения;Удобные группы для запоминания. Полный перечень дан в ответе.',
+'flow;Контроль версий;Версия 1.0;Запрос изменения;Проверка и сборка;Версия 1.1;Для каждого выпуска известен состав кода, настроек и документов.',
+'branch;Задачи тимлида;Техническое руководство;Архитектура;Проверка|кода;Помощь|команде;Это три обязанности одного человека, а не три должности.',
+'branch;Группы шаблонов;Какую задачу решаем?;Создать|Строитель;Соединить|Адаптер;Изменить ход|Стратегия;Сначала определи проблему, затем выбирай семейство шаблонов.',
+'loop;Обратная связь в Agile;Выбрать важную задачу;Сделать рабочую версию;Показать заказчику;Уточнить приоритеты;Новые сведения влияют на следующий цикл.',
+'loop;Как работает XP;Пользовательская история;Тест и код в паре;Интеграция;Малый выпуск;Тесты помогают часто менять код и быстро замечать ошибки.',
+'kanban;Доска Kanban;Проверка заполнена. Сначала заверши одну из двух задач, чтобы освободить место.',
+'loop;Спринт Scrum;Планирование;Разработка и Daily Scrum;Обзор продукта;Ретроспектива;На обзоре обсуждают результат, на ретроспективе — как работала команда.',
+'flow;Строитель;Подготовить отчёт;Добавить заголовок;Добавить таблицу;Получить готовый отчёт;Можно менять набор шагов, например добавлять диаграмму.',
+'branch;Фабричный метод;Создать транспорт;Дорожная доставка|Грузовик;Морская доставка|Судно;Подкласс выбирает конкретный транспорт.',
+'branch;Абстрактная фабрика;Создать элементы темы;Светлая тема|Кнопка и меню;Тёмная тема|Кнопка и меню;Фабрика создаёт целый комплект совместимых объектов.',
+'merge;Одиночка;Общие настройки;Окно № 1;Окно № 2;Оба окна получают ссылку на один и тот же экземпляр.',
+'branch;Прототип;Исходная фигура;Копия 1|Новая позиция;Копия 2|Другой цвет;Копии создают по образцу, а затем изменяют независимо.',
+'flow;Адаптер;Касса • 15,50 рубля;Адаптер • умножить на 100;Терминал • 1550 копеек;Изменился формат суммы, но сама сумма осталась прежней.',
+'bridge;Мост;Каждый пульт может работать с обоими устройствами через общий интерфейс.',
+'branch;Компоновщик;Коробка · 150 рублей;Товар|50 рублей;Вложенная коробка|100 рублей;Коробка вызывает тот же метод стоимости у всех своих частей и суммирует ответы.',
+'flow;Декоратор;Вызов «Отправить»;Обёртка для SMS;Исходная отправка письма;Обёртка добавляет SMS и передаёт исходному объекту вызов отправки письма.',
+'branch;Фасад;Оформить заказ;Склад;Оплата;Печать чека;Клиент вызывает одну операцию, а фасад обращается к нескольким службам.',
+'flow;Заместитель;Клиент просит документ;Заместитель проверяет права;Доступ разрешён;Загрузка документа;Если доступ запрещён, запрос до документа не дойдёт.',
+'merge;Легковес;Общая модель ели;Ель 1|x = 10;Ель 2|x = 45;Ель 3|x = 90;У каждой ели свои координаты, но тяжёлая модель хранится в одном экземпляре.',
+'flow;Состояние;Заказ ожидает оплаты;Команда «Оплатить»;Заказ оплачен;Повторный платёж отклонён;Реакция на одну команду меняется после перехода в новое состояние.',
+'branch;Стратегия;Построить маршрут;Пешком|Тротуары;На машине|Дороги;Начало и конец маршрута те же. Меняется алгоритм поиска пути.',
+'branch;Шаблонный метод;Открыть файл;Разобрать CSV;Разобрать JSON;Оба варианта после разбора выполняют одну и ту же проверку и сохранение.',
+'flow;Цепочка обязанностей;Обращение клиента;Оператор;Инженер;Руководитель;Запрос идёт дальше, только если текущий сотрудник не решил проблему.',
+'merge;Посредник;Форма решает, включать ли кнопку;Пароль;Повтор|пароля;Согласие;Каждое поле уведомляет форму. Поля не управляют друг другом.',
+'flow;Команда;Кнопка «Вставить»;Команда хранит позицию и текст;Документ вставляет текст;Запись в истории;Запомнив вставку, можно отменить её позднее.',
+'branch;S • одна ответственность;Три обязанности заказа;Калькулятор|Цена;Хранилище|Запись;Печать|Чек;Изменение вида чека затрагивает только модуль печати.',
+'branch;O • расширение;Интерфейс скидки;Обычная;К празднику;На день|рождения;Новую скидку можно добавить без изменения калькулятора.',
+'branch;L • подстановка;Общий счёт · узнать баланс;Текущий счёт|Можно снимать;Срочный вклад|Снятие ограничено;Оба типа обещают показать баланс. Снятие не входит в общий контракт.',
+'branch;I • разделение интерфейсов;Возможности устройства;Печать;Сканирование;Факс;Простой принтер реализует только печать.',
+'merge;D • инверсия зависимостей;Интерфейс хранилища;Сервис|заказов;Хранилище|SQL;Оба модуля зависят от общего интерфейса. Стрелки здесь показывают зависимости.',
+'branch;Как создать объект?;Порождающие шаблоны;Собрать|Строитель;Скопировать|Прототип;Один объект|Одиночка;Три примера из пяти. Ещё два шаблона связаны с фабриками.',
+'branch;Как связать части?;Структурные шаблоны;Согласовать|Адаптер;Упростить|Фасад;Обернуть|Декоратор;Три примера из семи структурных шаблонов.',
+'branch;Как организовать поведение?;Поведенческие шаблоны;Алгоритм|Стратегия;Запрос|Команда;Координация|Посредник;Три примера из шести поведенческих шаблонов курса.'
+]
+function makeSketch(i){
+if(i>=65)return [types[i-65],draw(i-65),meaning[i-65]]
+let [kind,title,...a]=visuals[i].split(';'),caption=a.pop(),h=320,s='',blue='#3c59cc',green='#087763',navy='#1a3254',gold='#b45d16'
+const txt=(x,y,t,size=17,c=navy,w=400)=>{let l=t.split('|');l.forEach((v,j)=>{s+='<text x="'+x+'" y="'+(y+(j-(l.length-1)/2)*(size+4)+size*.34)+'" fill="'+c+'" text-anchor="middle" font-size="'+size+'" font-weight="600" '+(v.length*size*.57>w?'textLength="'+w+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(v)+'</text>'})},
+box=(x,y,t,w=268,H=46,k=0,size=17)=>{s+='<rect x="'+(x-w/2)+'" y="'+(y-H/2)+'" width="'+w+'" height="'+H+'" rx="11" fill="'+['white','#e1e9ff','#d9f5ed','#ffecd6'][k]+'" stroke="'+['#b0c1dc','#88a1ee','#79c5ae','#f3b57c'][k]+'" stroke-width="1.5"/>';txt(x,y,t,size,[navy,blue,green,gold][k],w-12)},
+path=(d,c=blue,dash='')=>s+='<path d="'+d+'" stroke="'+c+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="'+dash+'"/>',
+arrow=(x,y,X,Y,c=blue)=>{let b=Math.atan2(Y-y,X-x);path('M'+x+' '+y+'L'+X+' '+Y,c);s+='<path d="M0 0 L-10 -5 L-10 5 Z" transform="translate('+X+' '+Y+') rotate('+(b*180/Math.PI)+')" fill="'+c+'"/>'},
+dot=(x,y,r,c)=>s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+if(kind==='spiral'){
+h=392;path('M210 59V333M68 196H352','#b3c2de','5 7')
+let pt=t=>[210-(8+5.9*t)*Math.cos(t),196-(8+5.9*t)*Math.sin(t)]
+for(let j=0;j<12;j++){let p=Array.from({length:41},(_,k)=>pt((j+k/40)*Math.PI/2)),col=[blue,gold,green,'#7353be'][j%4];path('M'+p.join(' L'),col);if(j>2)arrow(...p[23],...p[26],col)}
+dot(202,196,5,navy);box(104,31,'1 · Цели и варианты',196,44,1,16);box(316,31,'2 · Анализ рисков',196,44,3,16);box(316,362,'3 · Разработка|и проверка',196,54,2,16);box(104,362,'4 · Планирование',196,54,0,16)
+}else if(kind==='water'){h=370;a.forEach((v,j)=>{let x=116+j*37,y=32+j*61;if(j)arrow(x-37,y-40,x-37,y-21);box(x,y,v,218,40,j===0?1:j===5?2:0,16)})}
+else if(kind==='fix'){h=320;box(137,34,'Код и проверка',208,46,1);arrow(137,57,137,99);s+='<path d="M137 100L253 151L137 202L21 151Z" fill="#ffecd6" stroke="#e9a363" stroke-width="2"/>';txt(137,151,'Есть ошибки?');arrow(253,151,327,151);txt(288,133,'Да',15,gold);path('M327 151H347V64');arrow(347,64,347,58);box(347,34,'Исправить',132,46,3);arrow(281,34,241,34);arrow(137,202,137,260,green);txt(166,230,'Нет',15,green);box(137,284,'Готово',208,46,2);caption='После исправления запускаем программу и проверяем снова. Если ошибок не выявили и результат устраивает пользователя, работа закончена.'}
+else if(kind==='compare'||kind==='compare2'){h=kind==='compare'?294:196;let names=kind==='compare'?['Каскад','Промежуточный контроль','Спираль • витки с оценкой рисков']:['Каскад • один большой выпуск','Agile • несколько рабочих версий'];names.forEach((v,j)=>{let y=53+j*96;txt(210,y-36,v,16);if(j===2){let p=Array.from({length:200},(_,k)=>[207+(.53*k)*Math.cos(k*.09),y+9+(.15*k)*Math.sin(k*.09)]);path('M'+p.join(' L'),green);arrow(...p[196],...p[199],green);return}let l=j&&kind==='compare2'?['Версия 1','Версия 2','Версия 3']:['Требования','Проект','Код'];l.forEach((n,k)=>box(69+141*k,y,n,122,36,j?2:1,15));for(let k of [0,1]){let x=130+141*k;arrow(x,y,x+19,y);if(j&&kind==='compare'){path('M'+(x+62)+' '+(y+18)+'v16h-126');arrow(x-64,y+34,x-64,y+18,gold)}}})}
+else if(kind==='idef'){h=284;box(210,140,'Почистить|ковёр',144,90,1);txt(210,27,'Инструкция',17,gold);arrow(210,43,210,94,gold);txt(210,260,'Работник и машина');arrow(210,235,210,186);txt(67,117,'Грязный|ковёр',16);arrow(10,149,137,149);txt(352,117,'Чистый|ковёр',16,green);arrow(282,149,409,149,green)}
+else if(kind==='objects'){h=260;txt(210,22,'Целое и часть');box(91,70,'Заказ',146,46,1);box(328,70,'Позиция',150);path('M164 70H253');s+='<path d="M164 70l13 -8 13 8 -13 8Z" fill="'+blue+'"/>';txt(210,146,'Общий тип и его разновидность');box(91,202,'Книга',146);box(328,202,'Товар',150,46,2);path('M164 202H235');s+='<path d="M253 202l-18 -10v20Z" fill="white" stroke="'+blue+'" stroke-width="2"/>'}
+else if(kind==='bridge'){h=260;box(100,33,'Простой пульт',186);box(320,33,'Умный пульт',186);arrow(100,56,177,104);arrow(320,56,243,104);box(210,128,'Интерфейс устройства',268,46,1);arrow(177,151,100,199);arrow(243,151,320,199);box(100,223,'Телевизор',185,46,2);box(320,223,'Радио',185,46,2)}
+else if(kind==='kanban'){h=242;['Очередь','Проверка','Готово'].forEach((t,j)=>{let x=72+138*j;txt(x,23,t,16);box(x,76,['Поиск','Вход','Меню'][j],124,54,j===1?3:j===2?2:0);if(j!==2)box(x,143,j?'Профиль':'Экспорт',124,54,j===1?3:0)});txt(210,207,'Лимит проверки • 2 из 2',18,gold)}
+else if(['branch','merge','up'].includes(kind)){let root=a.shift(),rev=kind!=='branch',top=kind==='up'?130:45,y=top+142;h=y+53;box(210,top,kind==='up'?'Расчёт чека':root,346,56,1,18);if(kind==='up'){box(210,32,root,305,48,2);arrow(210,102,210,56)}
+let size=414/a.length;a.forEach((v,j)=>{let x=3+(j+.5)*size;path('M210 '+(top+28)+'V'+(top+65)+'H'+x);if(rev){path('M'+x+' '+(top+65)+'V'+(y-40));arrow(210,top+65,210,top+28)}else arrow(x,top+65,x,y-40);box(x,y,v,size-9,79,2,a.length===3?15:16)})
+if(i===53){path('M106.5 227V252H313.5V227');arrow(210,252,210,280);box(210,304,'Проверить и сохранить',300,46,1);h=338}}
+else {let loop=kind==='loop',x=loop?182:210;h=a.length*73-3;a.forEach((v,j)=>{let y=34+j*73;if(j&&i!==2)arrow(x,y-48,x,y-25);box(x,y,v,loop?310:362,48,j===0?1:j===a.length-1?2:0,16)});if(loop){path('M337 '+(h-36)+'H387V34',green);arrow(387,34,338,34,green)}}
+return [title,'<svg role="img" aria-label="'+esc(title)+'" viewBox="0 0 420 '+h+'" style="font-family:Arial,sans-serif">'+s+'</svg>',caption]}
+function sketchOpen(el,i){if(!el.open||el.querySelector('figure'))return;const [title,pic,cap]=makeSketch(i),f=document.createElement('figure');f.className='sketch';f.innerHTML='<button aria-label="Увеличить схему '+esc(title)+'" onclick="enlargeSketch('+i+')"><header>'+esc(title)+'<span aria-hidden="true">⤢</span></header>'+pic+'</button><figcaption>'+esc(cap)+'</figcaption>';el.querySelector('.oral').append(f);let position=()=>{let p=el.querySelector('.spoken p');if(el.clientWidth<=760){if(p.nextElementSibling!==f)p.after(f)}else if(f.parentElement!==el.querySelector('.oral'))el.querySelector('.oral').append(f)};position();new ResizeObserver(position).observe(el)}
+function enlargeSketch(i){const [title,pic,cap]=makeSketch(i),d=document.getElementById('magnify');d.querySelector('h3').textContent=title;d.querySelector('.widepic').innerHTML=pic;d.querySelector('figcaption').textContent=cap;d.querySelector(".widepic").classList.remove("larger");d.querySelector("button").textContent="2×";d.showModal()}
+</script>
+
+
+
+<script>if(location.hash==="#gallery")gallery();else if(location.hash==="#learn")lesson();else if(location.hash==='#q8'){library();let d=document.querySelectorAll('.studyAnswer')[7];d.open=true;d.scrollIntoView()}else welcome()
 function welcome(){page(-1,`<article><div class="tag">ТРПО　/　ПОДГОТОВКА К ЭКЗАМЕНУ</div><h1>С чего начнём?</h1>
 <p>Для первого знакомства выбери «С нуля». Если хочешь потренироваться рисовать, открой конструктор.</p>
 <div class="studygrid">
